@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diák Sorsoló és Csoportosító - Téli Kiadás</title>
+    <!-- Tailwind CSS betöltése --><script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Egyedi stílusok és "Inter" betűtípus beállítása */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        
+        :root {
+            --primary-color: #60a5fa; /* Világosabb kék (blue-400) */
+            --secondary-color: #34d399; /* Mentazöld (emerald-400) */
+            --accent-color: #a78bfa; /* Világos lila (violet-400) */
+            --sort-abc-color: #2dd4bf; /* Ciánkék/Teal a szortírozáshoz (teal-400) */
+            --bg-dark-color: #1a202c; /* Sötétszürke a kontraszt miatt */
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #e2e8f0; /* Alap világosszürke, ami mögött a kép van */
+            color: #333;
+            overflow-x: hidden; /* Ne legyen horizontális scroll hópelyhek miatt */
+            position: relative;
+            min-height: 100vh;
+        }
+
+        /* Téli háttérkép */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url('https://images.unsplash.com/photo-1542385150-178553229b11?q=80&w=1974&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D'); /* Téli táj, Unsplash */
+            background-size: cover;
+            background-position: center;
+            filter: brightness(0.7) blur(2px); /* Kicsit sötétebb és elmosottabb */
+            z-index: -2;
+        }
+
+        /* Konténer, hogy a tartalom látható legyen a háttér előtt */
+        .container-wrapper {
+            position: relative;
+            z-index: 1; /* A hópelyhek alatt legyen, de a tartalom felett */
+            padding-top: 2rem;
+            padding-bottom: 2rem;
+        }
+
+        /* Hópelyhek effekt */
+        .snowflake {
+            position: fixed;
+            background: white;
+            border-radius: 50%;
+            opacity: 0.8;
+            pointer-events: none;
+            z-index: -1; /* A háttérkép és a tartalom közé */
+            animation: snowfall linear infinite;
+        }
+
+        @keyframes snowfall {
+            0% { transform: translateY(-10vh); opacity: 0; }
+            20% { opacity: 0.8; }
+            100% { transform: translateY(100vh); opacity: 0.6; }
+        }
+
+        .action-button {
+            transition: all 0.2s ease-in-out;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2); /* Kiemeltebb árnyék */
+            border-radius: 9999px; /* Lekerekített gombok */
+        }
+        .action-button:hover {
+            opacity: 0.95;
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+        }
+        .action-button:active {
+            transform: translateY(1px) scale(0.98);
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+        
+        /* Gomb színek téli hangulatban */
+        .btn-random { background-color: var(--primary-color); }
+        .btn-random:hover { background-color: #3b82f6; } /* blue-500 */
+        
+        .btn-abc { background-color: var(--sort-abc-color); } /* Ciánkék/Teal */
+        .btn-abc:hover { background-color: #14b8a6; } /* teal-500 */
+        
+        .btn-group { background-color: var(--accent-color); }
+        .btn-group:hover { background-color: #8b5cf6; } /* violet-500 */
+
+        .btn-pick { background-color: var(--secondary-color); }
+        .btn-pick:hover { background-color: #10b981; } /* emerald-500 */
+
+        .card {
+            background-color: rgba(255, 255, 255, 0.9); /* Áttetsző fehér kártyák */
+            backdrop-filter: blur(5px); /* Enyhe háttérhomály a kártyákon */
+            border-radius: 1.25rem; /* Kerekebb sarkok */
+            border: 1px solid rgba(255, 255, 255, 0.3); /* Enyhe fehér szegély */
+        }
+
+        .result-item {
+            padding: 0.5rem 0.75rem;
+            margin-bottom: 0.5rem;
+            background-color: white; /* Fehér háttér a listaelemeknek */
+            border-left: 4px solid var(--primary-color);
+            transition: border-color 0.3s, background-color 0.3s;
+            border-radius: 0.375rem; /* Kicsi lekerekítés */
+        }
+
+        .result-item.group-item {
+            background-color: #f0f9ff; /* Világoskék háttér a csoport elemeknek */
+            border-left-color: var(--accent-color);
+        }
+
+        /* Kiemelt sorsolt diák stílusa */
+        .chosen-student-card {
+            background-color: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(8px);
+            border: 4px solid var(--secondary-color);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+            animation: pulse-border 1.5s infinite alternate;
+        }
+
+        @keyframes pulse-border {
+            0% { border-color: var(--secondary-color); box-shadow: 0 0 0 0px rgba(52, 211, 153, 0.7); }
+            100% { border-color: #059669; box-shadow: 0 0 0 10px rgba(52, 211, 153, 0); }
+        }
+
+    </style>
+</head>
+<body>
+
+<!-- Hópelyhek generálásának helye --><div id="snowflakes-container"></div>
+
+<div class="container-wrapper max-w-4xl mx-auto p-4 md:p-8">
+    <header class="text-center mb-8">
+        <h1 class="text-3xl md:text-4xl font-extrabold text-gray-900 tracking-tight drop-shadow-lg text-white">Osztály Diák Menedzser</h1>
+        <p class="text-lg text-gray-200 mt-1 drop-shadow">Téli kiadás: Rendezze, csoportosítsa és sorsolja ki diákjait!</p>
+    </header>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- BAL OLDAL: Bemeneti terület --><div class="lg:col-span-1 card p-6 h-full shadow-lg">
+            <h2 class="text-xl font-semibold mb-4 text-gray-800 border-b pb-2">1. Diákok Listája</h2>
+            <label for="studentInput" class="block text-sm font-medium text-gray-700 mb-2">
+                Írja be a diákok nevét (egy név egy sorban):
+            </label>
+            <textarea id="studentInput" rows="10" 
+                      class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-400 focus:border-blue-400 text-gray-800 bg-gray-50 bg-opacity-70"
+                      placeholder="Pl.:&#10;Anna Kovács&#10;Béla Nagy&#10;Cecil Horváth&#10;Dóra Molnár&#10;..."></textarea>
+            
+            <div id="studentCount" class="text-sm text-gray-600 mt-2">0 diák a listában</div>
+        </div>
+
+        <!-- KÖZÉP/JOBB OLDAL: Akciók és Csoportméret --><div class="lg:col-span-2 space-y-8">
+            
+            <!-- AKCIÓ GOMBOK --><div class="card p-6 shadow-lg">
+                <h2 class="text-xl font-semibold mb-4 text-gray-800 border-b pb-2">2. Válasszon Akciót</h2>
+                <!-- A gombok 4 oszlopos rácsban vannak MD felett. -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    
+                    <!-- 1. Random Sorrend --><button id="randomSortBtn" onclick="randomSort()"
+                        class="action-button w-full text-white font-bold py-3 px-4 rounded-full btn-random">
+                        Véletlen Sorrend
+                    </button>
+
+                    <!-- 1B. ABC Sorrend --><button id="abcSortBtn" onclick="alphabeticalSort()"
+                        class="action-button w-full text-white font-bold py-3 px-4 rounded-full btn-abc">
+                        ABC Sorrend
+                    </button>
+
+                    <!-- 2. Csoportképzés: Módosított, kompaktabb elrendezés -->
+                    <div class="col-span-1 flex flex-col items-center">
+                        <!-- Input sor a gomb fölött -->
+                        <div class="flex items-center justify-center space-x-2 text-center mb-2">
+                            <label for="groupSizeInput" class="text-sm font-medium text-gray-700 whitespace-nowrap">Méret:</label>
+                            <input type="number" id="groupSizeInput" value="4" min="2" max="50"
+                                class="w-14 p-1 border border-gray-300 rounded-lg text-center focus:ring-blue-400 focus:border-blue-400 bg-white text-gray-800">
+                        </div>
+                        <!-- Gomb alatta -->
+                        <button id="createGroupsBtn" onclick="createGroups()"
+                            class="action-button w-full text-white font-bold py-3 px-4 rounded-full btn-group flex-grow">
+                            Csoportok Képzése
+                        </button>
+                    </div>
+
+                    <!-- 3. Diák Sorsolása --><button id="pickStudentBtn" onclick="pickStudent()"
+                        class="action-button w-full text-white font-bold py-3 px-4 rounded-full btn-pick">
+                        Diák Sorsolása (1 fő)
+                    </button>
+                </div>
+            </div>
+
+            <!-- EREDMÉNYEK --><div id="resultsArea" class="card p-6 shadow-lg min-h-[250px]">
+                <h2 class="text-xl font-semibold mb-4 text-gray-800 border-b pb-2">3. Eredmények</h2>
+                <div id="output" class="text-gray-700 space-y-3">
+                    <p class="text-center text-gray-500 p-8">Válasszon egy akciót a diáklista megadása után.</p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const studentInput = document.getElementById('studentInput');
+        studentInput.addEventListener('input', updateStudentCount);
+        updateStudentCount(); // Initial count
+        generateSnowflakes(); // Hópelyhek generálása
+    });
+
+    /**
+     * Visszaadja a diákok listáját a szövegmezőből.
+     * Szűri az üres sorokat és eltávolítja a felesleges whitespace-t.
+     * @returns {string[]} A tiszta diáknév tömb.
+     */
+    function getStudents() {
+        const input = document.getElementById('studentInput').value;
+        // Elválasztás soronként, szűrés üres vagy csak whitespace sorokra, és trimmelés
+        return input.split('\n')
+                    .map(name => name.trim())
+                    .filter(name => name.length > 0);
+    }
+
+    /**
+     * Fisher-Yates shuffle algoritmus a tömb véletlenszerű keveréséhez.
+     * @param {string[]} array - A keverendő tömb.
+     * @returns {string[]} A kevert tömb.
+     */
+    function shuffleArray(array) {
+        // Deep copy of the array to avoid modifying the original list
+        const shuffled = [...array];
+        for (let i = shuffled.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+        }
+        return shuffled;
+    }
+
+    /**
+     * Frissíti a diákok számát a beviteli terület alatt.
+     */
+    function updateStudentCount() {
+        const students = getStudents();
+        document.getElementById('studentCount').textContent = `${students.length} diák a listában`;
+    }
+
+    /**
+     * Eredménykijelző tisztítása és hibaüzenet megjelenítése.
+     * @param {string} message - A hibaüzenet szövege.
+     */
+    function displayError(message) {
+        const outputDiv = document.getElementById('output');
+        outputDiv.innerHTML = `<div class="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 rounded-lg" role="alert">
+                                 <p class="font-bold">Hiba!</p>
+                                 <p>${message}</p>
+                               </div>`;
+    }
+
+    /**
+     * Végrehajtja a random sorrendbe rakást és megjeleníti az eredményt.
+     */
+    function randomSort() {
+        const students = getStudents();
+        if (students.length === 0) {
+            return displayError("Adjon hozzá diákokat a listához a sorsolás előtt.");
+        }
+
+        const shuffledStudents = shuffleArray(students);
+        const outputDiv = document.getElementById('output');
+
+        let html = '<h3 class="text-lg font-bold text-gray-800 mb-3">Véletlenszerű Sorrend:</h3>';
+        html += '<ol class="list-decimal pl-5 space-y-1">';
+        shuffledStudents.forEach((student, index) => {
+            html += `<li class="result-item border-l-4 border-blue-400 hover:border-blue-600">${index + 1}. <span class="font-medium">${student}</span></li>`;
+        });
+        html += '</ol>';
+
+        outputDiv.innerHTML = html;
+        document.getElementById('resultsArea').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    /**
+     * Végrehajtja az ABC sorrendbe rakást és megjeleníti az eredményt.
+     */
+    function alphabeticalSort() {
+        const students = getStudents();
+        if (students.length === 0) {
+            return displayError("Adjon hozzá diákokat a listához a rendezés előtt.");
+        }
+
+        // Magyar ékezetes betűk figyelembevételével történő rendezés ('hu' locale)
+        const sortedStudents = [...students].sort((a, b) => a.localeCompare(b, 'hu', { sensitivity: 'base' }));
+
+        const outputDiv = document.getElementById('output');
+
+        let html = '<h3 class="text-lg font-bold text-gray-800 mb-3">ABC Sorrend:</h3>';
+        html += '<ol class="list-decimal pl-5 space-y-1">';
+        // Használjuk a teal (ciánkék) színt az ABC sorrend kiemeléséhez
+        sortedStudents.forEach((student, index) => {
+            html += `<li class="result-item border-l-4 border-teal-400 hover:border-teal-600">${index + 1}. <span class="font-medium">${student}</span></li>`;
+        });
+        html += '</ol>';
+
+        outputDiv.innerHTML = html;
+        document.getElementById('resultsArea').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    /**
+     * Végrehajtja a csoportokba osztást és megjeleníti az eredményt.
+     */
+    function createGroups() {
+        const students = getStudents();
+        if (students.length === 0) {
+            return displayError("Adjon hozzá diákokat a listához a csoportosítás előtt.");
+        }
+
+        const groupSize = parseInt(document.getElementById('groupSizeInput').value, 10);
+        if (isNaN(groupSize) || groupSize < 2 || groupSize > students.length) {
+            return displayError(`Érvénytelen csoportméret! Legalább 2, és legfeljebb ${students.length} fő lehet.`);
+        }
+
+        const shuffledStudents = shuffleArray(students);
+        const outputDiv = document.getElementById('output');
+        
+        let html = '<h3 class="text-lg font-bold text-gray-800 mb-4">Csoportbeosztás:</h3>';
+        html += '<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">';
+        
+        let groupNumber = 1;
+        for (let i = 0; i < shuffledStudents.length; i += groupSize) {
+            const group = shuffledStudents.slice(i, i + groupSize);
+            
+            html += `<div class="p-4 bg-blue-50 border border-blue-200 rounded-xl shadow-sm">
+                        <h4 class="text-base font-bold mb-2 text-violet-700">Csoport #${groupNumber} (${group.length} fő)</h4>
+                        <ul class="list-none space-y-1">`;
+            group.forEach(student => {
+                html += `<li class="result-item group-item border-l-4 border-violet-400 bg-white hover:bg-violet-50">${student}</li>`;
+            });
+            html += '</ul></div>';
+            groupNumber++;
+        }
+        
+        html += '</div>';
+        outputDiv.innerHTML = html;
+        document.getElementById('resultsArea').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    /**
+     * Végrehajtja egyetlen diák sorsolását és megjeleníti az eredményt.
+     */
+    function pickStudent() {
+        const students = getStudents();
+        if (students.length === 0) {
+            return displayError("Adjon hozzá diákokat a listához a sorsolás előtt.");
+        }
+
+        const randomIndex = Math.floor(Math.random() * students.length);
+        const chosenStudent = students[randomIndex];
+        
+        const outputDiv = document.getElementById('output');
+        outputDiv.innerHTML = `<div class="text-center p-8 bg-emerald-50 chosen-student-card rounded-xl">
+                                 <p class="text-2xl text-emerald-600 font-medium mb-3">A SORSOLT DIÁK A KÖVETKEZŐ:</p>
+                                 <p class="text-5xl font-extrabold text-emerald-800 animate-pulse">${chosenStudent}</p>
+                                 <p class="mt-3 text-emerald-600">Gratulálunk a nyertesnek!</p>
+                               </div>`;
+        document.getElementById('resultsArea').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    /**
+     * Generál hópelyheket és elindítja az animációt.
+     */
+    function generateSnowflakes() {
+        const snowflakeContainer = document.getElementById('snowflakes-container');
+        const numberOfSnowflakes = 50; // Hány hópehely legyen
+
+        for (let i = 0; i < numberOfSnowflakes; i++) {
+            const snowflake = document.createElement('div');
+            snowflake.classList.add('snowflake');
+            
+            // Véletlenszerű pozíció, méret és animációs késleltetés
+            snowflake.style.left = `${Math.random() * 100}vw`;
+            snowflake.style.width = `${Math.random() * 5 + 5}px`; /* 5-10px */
+            snowflake.style.height = snowflake.style.width;
+            snowflake.style.animationDuration = `${Math.random() * 10 + 5}s`; /* 5-15s */
+            snowflake.style.animationDelay = `${Math.random() * 10}s`;
+            snowflake.style.opacity = Math.random() * 0.5 + 0.3; /* 0.3 - 0.8 */
+
+            snowflakeContainer.appendChild(snowflake);
+        }
+    }
+</script>
+
+</body>
+</html>
